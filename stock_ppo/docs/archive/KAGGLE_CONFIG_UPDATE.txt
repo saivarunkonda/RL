@@ -1,0 +1,153 @@
+# CONFIG CHANGES TO APPLY IN KAGGLE
+
+## File: config.py
+
+Replace these lines with the optimized hyperparameters:
+
+```python
+# ═══════════════════════════════════════════════════════════════════════════
+#  PPO HYPERPARAMETERS (FIXED - was causing training instability)
+# ═══════════════════════════════════════════════════════════════════════════
+
+# LEARNING RATES
+# OLD VALUES (caused high clip fraction, unstable training):
+#   ACTOR_LR = 1e-4
+#   ACTOR_LR_STOCK = 3e-4
+# NEW VALUES (more conservative, stable):
+ACTOR_LR = 5e-5  # Crypto learning rate (reduced from 1e-4)
+ACTOR_LR_STOCK = 1.5e-4  # Stock learning rate (reduced from 3e-4)
+
+# ENTROPY COEFFICIENT
+# OLD VALUE (encouraged too much exploration):
+#   ENTROPY_COEF = 0.01
+# NEW VALUE (encourages exploitation of learned policy):
+ENTROPY_COEF = 0.001  # Reduced from 0.01 (10x lower)
+
+# Critic learning rate
+CRITIC_LR = ACTOR_LR * 0.5  # Half of actor LR (conservative critic updates)
+
+# Gradient clipping
+GRAD_CLIP_NORM = 0.5  # Max gradient norm before clipping
+GRAD_CLIP_NORM_CRYPTO = 0.25  # Tighter clipping for volatile crypto
+
+# PPO clipping epsilon
+# OLD: 0.2 (allowed 20% policy change per update → too aggressive)
+# NEW: 0.1 (allows 10% policy change per update → more stable)
+CLIP_EPS = 0.1
+
+# Discount factor
+GAMMA_STOCK = 0.99  # Stock discount factor (long-term)
+GAMMA_CRYPTO = 0.98  # Crypto discount factor (shorter-term, more volatile)
+
+# GAE lambda
+LAMBDA = 0.95  # Generalized Advantage Estimation decay
+
+# Epoch/batch settings
+N_EPOCHS = 10  # PPO epochs per update
+BATCH_SIZE = 64  # Mini-batch size
+
+# ═════════════════════════════════════════════════════════════════════════
+
+# POSITION SIZING (OPTIONAL: adds extra safety)
+# These limits prevent catastrophic losses from single trades
+# OLD VALUES (aggressive):
+#   STOCK_MAX_POS = 0.30  (30% of portfolio per stock)
+#   CRYPTO_MAX_POS = 0.20  (20% of portfolio per crypto)
+# NEW VALUES (conservative):
+STOCK_MAX_POS = 0.10  # 10% max per stock (safer)
+CRYPTO_MAX_POS = 0.08  # 8% max per crypto (safer)
+
+# Transaction costs
+STOCK_TC = 0.001  # 0.1% for stocks (realistic)
+CRYPTO_TC = 0.002  # 0.2% for crypto (wider spreads)
+```
+
+---
+
+## Step-by-Step Instructions
+
+### 1. Locate config.py in Kaggle
+```
+/kaggle/working/my_project/project3_stock_ppo/config.py
+```
+
+### 2. Find and Replace
+
+Search for these sections and replace values:
+
+**Search Block 1: LEARNING RATES**
+```python
+ACTOR_LR = 1e-4
+ACTOR_LR_STOCK = 3e-4
+```
+**Replace with:**
+```python
+ACTOR_LR = 5e-5
+ACTOR_LR_STOCK = 1.5e-4
+```
+
+**Search Block 2: ENTROPY**
+```python
+ENTROPY_COEF = 0.01
+```
+**Replace with:**
+```python
+ENTROPY_COEF = 0.001
+```
+
+**Search Block 3 (OPTIONAL): POSITION LIMITS**
+```python
+STOCK_MAX_POS = 0.30
+CRYPTO_MAX_POS = 0.20
+```
+**Replace with:**
+```python
+STOCK_MAX_POS = 0.10
+CRYPTO_MAX_POS = 0.08
+```
+
+### 3. Re-run Training
+
+```bash
+python train.py --resume
+```
+
+Or for fresh training:
+```bash
+python train.py
+```
+
+### 4. Monitor Output
+
+Watch for:
+✅ Entropy DECREASING (not increasing like before)
+✅ Stock return showing normal % (not trillions%)
+✅ Crypto return showing normal % (not trillions%)
+✅ Clipping fraction < 15% (was 27-39% before)
+
+---
+
+## Quick Fix Priority
+
+**CRITICAL (do this first):**
+1. Replace train.py with fixed version
+2. Replace trading_env.py with fixed version
+
+**IMPORTANT (do next):**
+3. Update ENTROPY_COEF = 0.001 in config.py
+4. Update ACTOR_LR and ACTOR_LR_STOCK in config.py
+
+**OPTIONAL (improves safety):**
+5. Reduce STOCK_MAX_POS and CRYPTO_MAX_POS
+
+---
+
+## Testing
+
+Run a quick 5-minute test:
+```bash
+python train.py --total-steps 50000  # ~5 min instead of 2 hours
+```
+
+Look at the logs - if returns are now showing normal percentages (not trillions), the fix worked!
+

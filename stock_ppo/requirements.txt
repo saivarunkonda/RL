@@ -1,0 +1,10 @@
+gymnasium
+torch
+numpy
+pandas
+yfinance
+matplotlib
+pygame
+swig
+scipy
+requests
